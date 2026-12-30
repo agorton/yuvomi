@@ -89,6 +89,7 @@ jobs:
         if: steps.known.outputs.done != 'true'
         run: |
           docker build --build-arg "APP_BUILD_REVISION=$(git -C src rev-parse HEAD)" \
+            --provenance=false --label "org.opencontainers.image.source=https://github.com/agorton/yuvomi" \
             --tag "$IMAGE:${{ steps.release.outputs.version }}" src
           docker push "$IMAGE:${{ steps.release.outputs.version }}"
 
