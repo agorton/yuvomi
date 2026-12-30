@@ -1,0 +1,102 @@
+name: Household image
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  push:
+    branches: [household]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Upstream release tag, empty for the latest
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: household-image
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IMAGE: ghcr.io/agorton/yuvomi
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: household
+
+      - name: Pick the release
+        id: release
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          tag="${INPUT_TAG:-$(gh api repos/ulsklyc/yuvomi/releases/latest --jq .tag_name)}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Unexpected tag: $tag"; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}-mealie" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Skip a release that is already published
+        id: known
+        if: github.event_name == 'schedule'
+        run: |
+          if docker manifest inspect "$IMAGE:${{ steps.release.outputs.version }}" > /dev/null 2>&1; then
+            echo "done=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Apply the patch
+        if: steps.known.outputs.done != 'true'
+        run: |
+          git clone --quiet --filter=blob:none https://github.com/ulsklyc/yuvomi.git src
+          cd src
+          git checkout --quiet "${{ steps.release.outputs.tag }}"
+          git apply --3way --whitespace=nowarn ../household/patches/*.patch
+
+      - uses: actions/setup-node@v4
+        if: steps.known.outputs.done != 'true'
+        with:
+          node-version: 24
+
+      - name: Test
+        if: steps.known.outputs.done != 'true'
+        working-directory: src
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          node --test test/test-meals-import-plan.js
+          node --loader ./test/test-browser-loader.mjs --test test/test-meals-import-ui.js
+          for suite in meals meals-routes meals-page recipe-provider-adapter recipe-provider-sync recipe-provider-routes \
+                       openapi-coverage openapi-structure openapi-reasons openapi-client-responses i18n i18n-plural friendly-error; do
+            npm run "test:$suite"
+          done
+
+      - name: Build and publish
+        if: steps.known.outputs.done != 'true'
+        run: |
+          docker build --build-arg "APP_BUILD_REVISION=$(git -C src rev-parse HEAD)" \
+            --label "org.opencontainers.image.source=https://github.com/agorton/yuvomi" \
+            --tag "$IMAGE:${{ steps.release.outputs.version }}" src
+          docker push "$IMAGE:${{ steps.release.outputs.version }}"
+
+      - name: Say that the build needs a person
+        if: failure()
+        run: |
+          title="Yuvomi ${{ steps.release.outputs.tag }}: the Mealie patch needs attention"
+          open="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --json title --jq '.[].title')"
+          grep -qxF "$title" <<< "$open" || gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" \
+            --body "No image was published. Log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
