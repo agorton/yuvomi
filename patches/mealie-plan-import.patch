@@ -678,7 +678,7 @@ index c3253f6f4c52764de82eda98cd4271569db756eb..39a7104d301f52a0f2a2ae38d0cffef4
    '/api/v1/meals/week-to-shopping-list': { post: SHOPPING_WRITE_REQUIRED },
  };
 diff --git a/server/routes/meals.js b/server/routes/meals.js
-index 57008e39c99ea990a4b1021e7dc62656a9ccbaab..c30df43f44b687f1b27cf54045dda0559241b558 100644
+index 57008e39c99ea990a4b1021e7dc62656a9ccbaab..d5ef03bbc54acc78838f0ef202793cead67826c1 100644
 --- a/server/routes/meals.js
 +++ b/server/routes/meals.js
 @@ -27,6 +27,15 @@ import {
@@ -777,7 +777,7 @@ index 57008e39c99ea990a4b1021e7dc62656a9ccbaab..c30df43f44b687f1b27cf54045dda055
 +    });
 +  });
 +
-+  if (outcome === SKIPPED_FOR_RESTORE) return res.status(503).json({ error: 'A restore is running.', code: 503, reason: outcome.skipped });
++  if (outcome === SKIPPED_FOR_RESTORE) return res.status(503).json({ error: 'A restore is running.', code: 503, reason: 'restore_in_progress' });
 +  if ('failure' in outcome) {
 +    return res.status(502).json({ error: 'Mealie refused the request or could not be reached.', code: 502, ...outcome.failure });
 +  }
