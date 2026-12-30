@@ -599,7 +599,7 @@ index 8638cb620a516f6afe16da1e7f5bcddd78fdd9a1..42d923052b19ab4c1fae71ed387b0daa
    // 404 eines Abos heisst nur "geloescht": die Schreibrouten lesen es ohne
    // Sichtbarkeitsfilter, ein fremdes privates Abo endet mit 403. Ein Loeschen
 diff --git a/server/openapi/paths/meals.js b/server/openapi/paths/meals.js
-index c3253f6f4c52764de82eda98cd4271569db756eb..39a7104d301f52a0f2a2ae38d0cffef4509a2e09 100644
+index c3253f6f4c52764de82eda98cd4271569db756eb..f8e49163cc296c22c50bc43e59d3c9470420af3f 100644
 --- a/server/openapi/paths/meals.js
 +++ b/server/openapi/paths/meals.js
 @@ -138,6 +138,58 @@ const transferResponses = () => ({
@@ -673,7 +673,7 @@ index c3253f6f4c52764de82eda98cd4271569db756eb..39a7104d301f52a0f2a2ae38d0cffef4
    '/api/v1/meals': { post: SELECTED_RECIPE_GONE },
    '/api/v1/meals/{id}': { put: `${SELECTED_RECIPE_GONE}, \`meals_series_day_taken\` (409, a meal of a weekly series cannot move to a day on which its series has a meal, also one not listed yet)` },
    '/api/v1/meals/apply-plan': { post: SELECTED_RECIPE_GONE },
-+  '/api/v1/meals/import-plan': { post: '`meals_import_no_connection` (409, no Mealie connection is active)' },
++  '/api/v1/meals/import-plan': { post: '`meals_import_no_connection` (409, no Mealie connection is active), `restore_in_progress` (503, a restore began meanwhile)' },
    '/api/v1/meals/{id}/to-shopping-list': { post: SHOPPING_WRITE_REQUIRED },
    '/api/v1/meals/week-to-shopping-list': { post: SHOPPING_WRITE_REQUIRED },
  };
