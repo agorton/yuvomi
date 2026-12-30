@@ -27,7 +27,7 @@ jobs:
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
-      IMAGE: ghcr.io/agorton/yuvomi
+      IMAGE: ghcr.io/agorton/yuvomi-mealie
     steps:
       - uses: actions/checkout@v4
         with:
@@ -89,7 +89,6 @@ jobs:
         if: steps.known.outputs.done != 'true'
         run: |
           docker build --build-arg "APP_BUILD_REVISION=$(git -C src rev-parse HEAD)" \
-            --label "org.opencontainers.image.source=https://github.com/agorton/yuvomi" \
             --tag "$IMAGE:${{ steps.release.outputs.version }}" src
           docker push "$IMAGE:${{ steps.release.outputs.version }}"
 
